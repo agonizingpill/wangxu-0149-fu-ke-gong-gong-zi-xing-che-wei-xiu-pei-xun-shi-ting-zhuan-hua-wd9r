@@ -109,7 +109,26 @@
         "window": 60,
         "owner": "公开学习组"
       }
-    ]
+    ],
+    "trial_sessions": [
+      {
+        "code": "RIDE-1",
+        "read_deadline": 900,
+        "starts": 930,
+        "assembly": "北门车棚新集合点"
+      }
+    ],
+    "session_invites": [
+      {"code": "SIV-1A", "session": "RIDE-1", "recipient": "R-001", "copy_no": 1, "read_at": 0, "source": "柜台首联"},
+      {"code": "SIV-1B", "session": "RIDE-1", "recipient": "R-001", "copy_no": 2, "read_at": 905, "source": "柜台二联"},
+      {"code": "SIV-2A", "session": "RIDE-1", "recipient": "R-002", "copy_no": 1, "read_at": 0, "source": "柜台首联"},
+      {"code": "SIV-2B", "session": "RIDE-1", "recipient": "R-002", "copy_no": 2, "read_at": 905, "source": "柜台二联"},
+      {"code": "SIV-3A", "session": "RIDE-1", "recipient": "R-003", "copy_no": 1, "read_at": 0, "source": "柜台首联"},
+      {"code": "SIV-3B", "session": "RIDE-1", "recipient": "R-003", "copy_no": 2, "read_at": 0, "source": "柜台二联"},
+      {"code": "SIV-4A", "session": "RIDE-1", "recipient": "R-004", "copy_no": 1, "read_at": 0, "source": "柜台首联"},
+      {"code": "SIV-4B", "session": "RIDE-1", "recipient": "R-004", "copy_no": 2, "read_at": 0, "source": "柜台二联"}
+    ],
+    "session_checkins": []
   },
   "steps": [
     [
@@ -174,6 +193,74 @@
       },
       {
         "status": "no_open_classes"
+      }
+    ],
+    [
+      "按人对账同场邀请阅读",
+      "session-invite-read-stats",
+      "viewer",
+      {
+        "session": "RIDE-1",
+        "at": 910
+      },
+      {
+        "status": "reconciled",
+        "recipients": 4,
+        "invite_rows": 8,
+        "stale_unread_rows": 6,
+        "late_read_people": 2,
+        "unread_people": 2,
+        "unread": ["R-003", "R-004"],
+        "unread_without_checkin": ["R-003", "R-004"]
+      }
+    ],
+    [
+      "前台开集合地点回访单",
+      "open-follow-up-order",
+      "operator",
+      {
+        "code": "CB-1",
+        "session": "RIDE-1",
+        "at": 910,
+        "candidates": [
+          {"recipient": "R-003", "urgent": 1, "relay_size": 0},
+          {"recipient": "R-004", "urgent": 0, "relay_size": 3}
+        ]
+      },
+      {
+        "unread_people": 2,
+        "stale_unread_rows": 6,
+        "pending_recipient": "R-003",
+        "call_state": "pending"
+      }
+    ],
+    [
+      "晚到的夜班骑友签到",
+      "register-session-checkin",
+      "operator",
+      {
+        "code": "CHK-003",
+        "session": "RIDE-1",
+        "recipient": "R-003",
+        "checkin_at": 912,
+        "note": "夜班下班后赶到新集合点",
+        "state": "checked_in"
+      },
+      {
+        "code": "CHK-003"
+      }
+    ],
+    [
+      "晚到签到后拨号改派领骑",
+      "dial-follow-up-order",
+      "operator",
+      {
+        "code": "CB-1",
+        "at": 916
+      },
+      {
+        "call_state": "called",
+        "called_recipient": "R-004"
       }
     ]
   ]

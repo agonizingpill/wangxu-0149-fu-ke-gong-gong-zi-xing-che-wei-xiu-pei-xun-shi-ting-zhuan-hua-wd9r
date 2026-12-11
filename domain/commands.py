@@ -1,5 +1,13 @@
 """Operating permissions and route names for the service."""
-from domain import clinic_classes, trial_channels, learner_impressions, trial_attendance, channel_predictors
+from domain import (
+    clinic_classes,
+    trial_channels,
+    learner_impressions,
+    trial_attendance,
+    channel_predictors,
+    session_invites,
+    callback_orders,
+)
 
 ALL = ('admin', 'operator', 'viewer')
 TEAM = ('admin', 'operator')
@@ -41,6 +49,31 @@ OPERATIONS = {
     'revisions-channel-policy': (channel_predictors.revisions, TEAM),
     'get-channel-policy': (channel_predictors.current, ALL),
     'recommend-class-trial-channel': (channel_predictors.evaluate, ALL),
+    'register-trial-session': (session_invites.register_session, TEAM),
+    'revise-trial-session': (session_invites.revise_session, TEAM),
+    'withdraw-trial-session': (session_invites.withdraw_session, ADMIN),
+    'browse-trial-session': (session_invites.browse_sessions, ALL),
+    'revisions-trial-session': (session_invites.revisions_session, TEAM),
+    'get-trial-session': (session_invites.current_session, ALL),
+    'register-session-invite': (session_invites.register_invite, TEAM),
+    'revise-session-invite': (session_invites.revise_invite, TEAM),
+    'withdraw-session-invite': (session_invites.withdraw_invite, ADMIN),
+    'browse-session-invite': (session_invites.browse_invites, ALL),
+    'revisions-session-invite': (session_invites.revisions_invite, TEAM),
+    'get-session-invite': (session_invites.current_invite, ALL),
+    'register-session-checkin': (session_invites.register_checkin, TEAM),
+    'revise-session-checkin': (session_invites.revise_checkin, TEAM),
+    'withdraw-session-checkin': (session_invites.withdraw_checkin, ADMIN),
+    'browse-session-checkin': (session_invites.browse_checkins, ALL),
+    'revisions-session-checkin': (session_invites.revisions_checkin, TEAM),
+    'get-session-checkin': (session_invites.current_checkin, ALL),
+    'session-invite-read-stats': (session_invites.read_stats, ALL),
+    'open-follow-up-order': (callback_orders.open_order, TEAM),
+    'dial-follow-up-order': (callback_orders.dial_order, TEAM),
+    'withdraw-follow-up-order': (callback_orders.withdraw_order, ADMIN),
+    'browse-follow-up-order': (callback_orders.browse_orders, ALL),
+    'revisions-follow-up-order': (callback_orders.revisions_order, TEAM),
+    'get-follow-up-order': (callback_orders.current_order, ALL),
 }
 
 # Mutable evidence, revocations and revisions must be checked on every request.

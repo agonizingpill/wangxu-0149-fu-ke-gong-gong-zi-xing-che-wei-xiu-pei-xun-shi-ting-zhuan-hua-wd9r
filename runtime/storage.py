@@ -3,11 +3,16 @@ from contextlib import contextmanager
 import os
 from pathlib import Path
 import sqlite3
+import threading
 
 from runtime.errors import BusinessError
 
 BASE = Path(__file__).resolve().parents[1]
 DOMAIN = BASE / "domain"
+
+# Read-only commands reuse one connection per thread and database. The per-call
+# sqlite3.connect()/WAL setup cost otherwise dominates the bounded read budget.
+_READ_LOCAL = threading.local()
 
 
 def location():
@@ -72,10 +77,42 @@ def connect(path=None):
 
 
 @contextmanager
+def read_connection(path=None):
+    """Yield a pooled, migrated read-only connection for bounded queries."""
+    target = Path(path) if path is not None else location()
+    key = str(target)
+    pool = getattr(_READ_LOCAL, "pool", None)
+    if pool is None:
+        pool = {}
+        _READ_LOCAL.pool = pool
+    conn = pool.get(key)
+    if conn is None:
+        conn = connect(target)
+        conn.execute("PRAGMA query_only = ON")
+        pool[key] = conn
+    try:
+        yield conn
+    except sqlite3.ProgrammingError:
+        # The pooled connection was closed or otherwise invalidated; rebuild once.
+        try:
+            conn.close()
+        except sqlite3.Error:
+            pass
+        conn = connect(target)
+        conn.execute("PRAGMA query_only = ON")
+        pool[key] = conn
+        yield conn
+
+
+@contextmanager
 def transaction(path=None, *, write=True):
+    if not write:
+        with read_connection(path) as conn:
+            yield conn
+        return
     conn = connect(path)
     try:
-        conn.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+        conn.execute("BEGIN IMMEDIATE")
         yield conn
         conn.commit()
     except sqlite3.IntegrityError as error:

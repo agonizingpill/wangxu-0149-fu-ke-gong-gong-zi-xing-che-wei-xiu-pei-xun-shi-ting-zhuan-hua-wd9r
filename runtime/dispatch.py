@@ -12,6 +12,21 @@ def operations():
     return import_module("domain.commands").OPERATIONS
 
 
+def is_read_only(command):
+    return command.startswith(("get-", "browse-", "revisions-")) or command in READ_ONLY_EVALUATIONS
+
+
+# Pure queries that compute a response without mutating persistent state.
+READ_ONLY_EVALUATIONS = frozenset({
+    "class-admission-window",
+    "trial-channel-status",
+    "mature-learning-impressions",
+    "attribute-trial-enrollment",
+    "recommend-class-trial-channel",
+    "session-invite-read-stats",
+})
+
+
 def canonical(value):
     def convert(item):
         if isinstance(item, sqlite3.Row):
@@ -38,6 +53,15 @@ def invoke(command, body, role, path=None, request_key=None):
     # Authorization-sensitive reads must see the currently committed policy.
     if command in getattr(domain, "NO_REPLAY", ()):
         request_key = None
+    read_only = is_read_only(command)
+    if read_only:
+        # The pure query runs on a pooled read connection; its audit event still
+        # goes through its own short write transaction so the ordered log is intact.
+        with storage.read_connection(path) as reader:
+            outcome = json.loads(canonical(handler(reader, body, role)))
+        with storage.transaction(path) as conn:
+            conn.execute("INSERT INTO service_events(operation,role) VALUES(?,?)", (command, role))
+        return outcome
     with storage.transaction(path) as conn:
         if request_key:
             old = conn.execute(
